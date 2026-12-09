@@ -1,0 +1,46 @@
+
+name: Criar Gestao Material Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Obter codigo
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install cairosvg
+
+      - name: Criar icone Windows a partir do SVG
+        run: |
+          python -c "import cairosvg; cairosvg.svg2png(url='homeserve_symbol.svg', write_to='homeserve.png', output_width=512, output_height=512)"
+          python -c "from PIL import Image; im=Image.open('homeserve.png').convert('RGBA'); im.save('homeserve.ico', format='ICO', sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])"
+
+      - name: Criar aplicacao
+        run: |
+          pyinstaller --noconfirm --clean --windowed --onedir --name GestaoMaterial --icon homeserve.ico --collect-all reportlab --collect-all openpyxl --collect-all xlrd app.py
+
+      - name: Guardar aplicacao
+        uses: actions/upload-artifact@v4
+        with:
+          name: GestaoMaterial-Windows
+          path: dist/GestaoMaterial/
+          if-no-files-found: error
